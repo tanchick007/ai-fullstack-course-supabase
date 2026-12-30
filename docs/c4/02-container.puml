@@ -1,0 +1,30 @@
+@startuml 02-container
+!include <C4/C4_Container>
+
+title Container: Telegram Bot in production (Render.com)\nLocal development: 04-deployment-local.puml
+
+Person(user, "Telegram user", "Writes to the bot in a private chat or a group.")
+
+System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
+System_Ext(frankfurter, "Frankfurter", "api.frankfurter.dev/v2/rate/{from}/{to}")
+System_Ext(weather, "WeatherAPI.com", "api.weatherapi.com/v1/current.json")
+System_Ext(jokeapi, "JokeAPI", "v2.jokeapi.dev/joke/{category}?safe-mode")
+System_Ext(adviceslip, "Advice Slip", "api.adviceslip.com/advice, /advice/search/{word}")
+System_Ext(dogceo, "Dog CEO", "dog.ceo/api/breeds/image/random; pictures on images.dog.ceo")
+
+System_Boundary(bot, "Telegram Bot") {
+    Container(backend, "Bot backend", "Node.js 24, Hono, @hono/node-server; Render web service", "Public at https:~//telegram-bot.onrender.com. POST /telegram/webhook (checked by the secret header) and GET /health. Dispatches commands to use cases; registers its webhook on startup.")
+}
+
+Rel(user, telegram, "Sends commands, text, stickers; reads replies", "Telegram app")
+Rel_D(telegram, backend, "Delivers updates", "HTTPS POST /telegram/webhook, X-Telegram-Bot-Api-Secret-Token")
+Rel_U(backend, telegram, "setWebhook (startup), sendMessage (replies), sendPhoto by URL (/dog)", "HTTPS, JSON")
+Rel(backend, frankfurter, "GET /v2/rate/{from}/{to} (for /convert)", "HTTPS, JSON, no key")
+Rel(backend, weather, "GET /v1/current.json?q=<city>&lang=ru (for /weather)", "HTTPS, JSON, API key")
+Rel(backend, jokeapi, "GET /joke/{category}?safe-mode, Any without a category (for /joke)", "HTTPS, JSON, no key")
+Rel(backend, adviceslip, "GET /advice, or GET /advice/search/{word} with a word (for /advice)", "HTTPS, JSON, no key")
+Rel(backend, dogceo, "GET /breeds/image/random (for /dog)", "HTTPS, JSON, no key")
+Rel(telegram, dogceo, "Downloads the photo by the URL from sendPhoto", "HTTPS")
+
+SHOW_LEGEND()
+@enduml

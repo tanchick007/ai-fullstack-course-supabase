@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: telegram-bot
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /health
+    buildFilter:
+      ignoredPaths:
+        - docs/**
+        - "**/*.md"
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: TELEGRAM_TOKEN
+        sync: false
+      - key: TELEGRAM_WEBHOOK_SECRET
+        sync: false
+      - key: WEATHER_API_KEY
+        sync: false
+      - key: PUBLIC_URL
+        sync: false
+      - key: JOKE_API_URL
+        value: https://v2.jokeapi.dev
+      - key: DOG_API_URL
+        value: https://dog.ceo/api
+      - key: ADVICE_API_URL
+        value: https://api.adviceslip.com

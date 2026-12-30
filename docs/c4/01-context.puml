@@ -1,0 +1,28 @@
+@startuml 01-context
+!include <C4/C4_Context>
+
+title System Context: Telegram Bot
+
+Person(user, "Telegram user", "Writes to the bot in a private chat or in a group where the bot is a member.")
+
+System(bot, "Telegram Bot", "Converts currencies, shows the weather, tells jokes, sends dog photos and gives advice. Replies in Russian.")
+
+System_Ext(telegram, "Telegram Platform", "Telegram messenger and Bot API (api.telegram.org). Delivers updates to bots and sends their messages and photos to users; downloads a photo itself when a bot gives its URL.")
+System_Ext(frankfurter, "Frankfurter", "Free exchange-rate service (api.frankfurter.dev). No API key.")
+System_Ext(weather, "WeatherAPI.com", "Weather data service (api.weatherapi.com). Personal API key, free plan with a monthly request limit.")
+System_Ext(adviceslip, "Advice Slip", "Free advice service (api.adviceslip.com): a random slip or a search by word. No API key.")
+System_Ext(dogceo, "Dog CEO", "Free dog photo service (dog.ceo/api, pictures on images.dog.ceo). No API key.")
+System_Ext(jokeapi, "JokeAPI", "Free joke service (v2.jokeapi.dev). No API key. Safe mode filters out jokes unsuitable for a wide audience.")
+
+Rel(user, telegram, "Sends commands, text, stickers; reads replies", "Telegram app")
+Rel(telegram, bot, "Delivers updates", "HTTPS POST /telegram/webhook + secret header")
+Rel(bot, telegram, "Registers webhook, sends replies and photos by URL", "HTTPS, Bot API JSON")
+Rel(bot, frankfurter, "Gets the rate between two currencies for /convert", "HTTPS, JSON")
+Rel(bot, weather, "Gets the current weather for /weather", "HTTPS, JSON, API key")
+Rel(bot, adviceslip, "Gets a random piece of advice or searches advice by word for /advice", "HTTPS, JSON")
+Rel(bot, dogceo, "Gets the URL of a random dog photo for /dog", "HTTPS, JSON")
+Rel(telegram, dogceo, "Downloads the photo by its URL", "HTTPS")
+Rel(bot, jokeapi, "Gets a random safe joke (any or given category) for /joke", "HTTPS, JSON, safe mode")
+
+SHOW_LEGEND()
+@enduml

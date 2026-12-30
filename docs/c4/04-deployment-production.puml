@@ -1,0 +1,43 @@
+@startuml 04-deployment-production
+!include <C4/C4_Deployment>
+
+title Deployment: production on Render.com\nDeploy: render.yaml Blueprint from the GitHub repository (build: npm ci, start: npm start)
+
+Deployment_Node(phone, "User's device", "iOS / Android / Desktop") {
+    Container(tgapp, "Telegram app", "Telegram client", "Where users chat with the bot.")
+}
+
+Deployment_Node(tgdc, "Telegram data centers", "Telegram infrastructure") {
+    Container(tgapi, "Telegram Bot API", "api.telegram.org", "Stores the webhook URL + secret, delivers updates, accepts sendMessage and sendPhoto (downloads the photo by URL).")
+}
+
+Deployment_Node(render, "Render.com", "Managed PaaS") {
+    Container(renderproxy, "Render load balancer", "Render platform", "Terminates TLS, routes traffic to the service, runs the health check (healthCheckPath: /health) and switches traffic to a new deploy only after it answers 200.")
+    Deployment_Node(service, "Web service telegram-bot", "free plan, Node.js 24 runtime", "https:~//telegram-bot.onrender.com. Free plan: sleeps after 15 min without requests; the first update then waits ~1 min and Telegram retries.") {
+        Deployment_Node(node, "Node.js process", "npm start") {
+            Container(backend, "Bot backend", "Hono, @hono/node-server", "Listens on the PORT Render assigns. On startup checks its settings and calls setWebhook with its public URL.")
+        }
+    }
+}
+
+Deployment_Node(ext, "Third-party APIs", "Public internet") {
+    Container(frankfurterapi, "Frankfurter API", "api.frankfurter.dev/v2", "Exchange rates; no API key.")
+    Container(weatherapi, "WeatherAPI", "api.weatherapi.com/v1", "Current weather; personal API key, free plan with a monthly limit.")
+    Container(jokeapi, "JokeAPI", "v2.jokeapi.dev", "Jokes in English; safe mode; no API key.")
+    Container(adviceapi, "Advice Slip API", "api.adviceslip.com", "Advice in English; the random slip is cached for 2 s; no API key.")
+    Container(dogapi, "Dog CEO API", "dog.ceo/api, images.dog.ceo", "Random dog photo URLs and the pictures themselves; no API key.")
+}
+
+Rel(tgapp, tgapi, "Messages", "MTProto")
+Rel(tgapi, backend, "Delivers updates", "HTTPS POST /telegram/webhook (TLS terminated by Render)")
+Rel(renderproxy, backend, "Health check: GET /health → 200 {status: ok}", "HTTP, PORT")
+Rel(backend, tgapi, "setWebhook, sendMessage, sendPhoto", "HTTPS")
+Rel(backend, frankfurterapi, "GET /v2/rate/{from}/{to}", "HTTPS")
+Rel(backend, weatherapi, "GET current.json?lang=ru", "HTTPS")
+Rel(backend, jokeapi, "GET /joke/{category}?safe-mode", "HTTPS")
+Rel(backend, adviceapi, "GET /advice, GET /advice/search/{word}", "HTTPS")
+Rel(backend, dogapi, "GET /breeds/image/random", "HTTPS")
+Rel(tgapi, dogapi, "Downloads the photo for sendPhoto", "HTTPS")
+
+SHOW_LEGEND()
+@enduml
